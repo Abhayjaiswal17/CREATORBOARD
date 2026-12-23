@@ -1,0 +1,12 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Local SQLite database (run `python seed.py` to recreate)
+creatorboard.db
+*.bak
+
+# Virtual environments & secrets
+.venv/
+venv/
+.env

@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreatorBoard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+
+  <!-- Simple Top Bar -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <h1 class="text-lg font-semibold text-gray-900">CreatorBoard</h1>
+        <span class="text-xs px-2 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200">
+          MVP Demo Auth
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Currency Display Switcher (USD / INR / Both) -->
+        <select
+          id="currency-select"
+          onchange="changeCurrency(this.value)"
+          aria-label="Currency display"
+          class="text-xs rounded border border-gray-300 bg-white px-2.5 py-1.5 text-gray-700"
+        >
+          <option value="BOTH">USD ($) + INR (₹)</option>
+          <option value="USD">USD ($) only</option>
+          <option value="INR">INR (₹) only</option>
+        </select>
+
+        <button
+          onclick="quickDemoLogin('maya@creator.demo', 'creator123')"
+          class="text-xs font-medium px-2.5 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+        >
+          Demo Creator
+        </button>
+        <button
+          onclick="quickDemoLogin('hello@pulsegear.demo', 'brand123')"
+          class="text-xs font-medium px-2.5 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+        >
+          Demo Brand
+        </button>
+
+        <div id="auth-logged-out" class="flex items-center gap-2">
+          <button
+            onclick="openAuthModal('login')"
+            class="text-xs font-medium px-3 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-100"
+          >
+            Log In
+          </button>
+          <button
+            onclick="openAuthModal('register')"
+            class="text-xs font-medium px-3 py-1.5 rounded bg-gray-900 text-white hover:bg-gray-800"
+          >
+            Register
+          </button>
+        </div>
+
+        <div id="auth-logged-in" class="hidden flex items-center gap-2 pl-2 border-l border-gray-200">
+          <span id="user-name-label" class="text-xs font-medium text-gray-900"></span>
+          <span id="user-role-badge" class="text-[11px] uppercase px-2 py-0.5 rounded border"></span>
+          <button
+            onclick="logout()"
+            class="text-xs px-2.5 py-1.5 rounded border border-gray-300 text-gray-600 hover:bg-gray-100"
+          >
+            Log Out
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simple Tab Navigation -->
+    <nav class="max-w-5xl mx-auto px-4 flex gap-5 overflow-x-auto border-t border-gray-100">
+      <button data-tab="campaigns" onclick="switchTab('campaigns')" class="tab-btn py-2.5 text-sm border-b-2 whitespace-nowrap">
+        Upcoming Campaigns
+      </button>
+      <button data-tab="profile" onclick="switchTab('profile')" class="tab-btn py-2.5 text-sm border-b-2 whitespace-nowrap">
+        My Profile
+      </button>
+      <button data-tab="applications" onclick="switchTab('applications')" class="tab-btn py-2.5 text-sm border-b-2 whitespace-nowrap">
+        My Applications
+      </button>
+      <button data-tab="brand" onclick="switchTab('brand')" class="tab-btn py-2.5 text-sm border-b-2 whitespace-nowrap">
+        Brand Studio
+      </button>
+    </nav>
+  </header>
+
+  <!-- Simple Alert Banner -->
+  <div id="toast-box" class="max-w-5xl mx-auto px-4 mt-4 hidden">
+    <div id="toast-inner" class="rounded px-3.5 py-2 text-sm flex items-center justify-between border">
+      <span id="toast-message"></span>
+      <button onclick="hideToast()" class="ml-4 text-xs underline">Close</button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 py-6">
+
+    <!-- Quiet Helper Note -->
+    <div class="mb-5 text-xs text-gray-600 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-200">
+      <span>Direct brand campaigns for creators. Amounts shown using approx. rate: <strong>$1 = ₹84</strong>.</span>
+      <span class="px-2 py-0.5 rounded bg-gray-100 border border-gray-200 text-gray-700">Self-reported (MVP)</span>
+    </div>
+
+    <!-- TAB 1: UPCOMING CAMPAIGNS -->
+    <section id="tab-campaigns" class="space-y-4">
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input
+          id="filter-search"
+          type="text"
+          placeholder="Search title, brand, or niche..."
+          onkeydown="if (event.key === 'Enter') loadCampaigns();"
+          class="flex-1 rounded border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-gray-600"
+        />
+        <select
+          id="filter-niche"
+          onchange="loadCampaigns()"
+          class="rounded border border-gray-300 bg-white px-3 py-2 text-sm"
+        >
+          <option value="all">All Niches</option>
+          <option value="Tech">Tech</option>
+          <option value="Personal Finance">Personal Finance</option>
+          <option value="Productivity">Productivity</option>
+          <option value="Travel">Travel</option>
+          <option value="Fitness">Fitness</option>
+          <option value="Gaming">Gaming</option>
+          <option value="Skincare">Skincare</option>
+        </select>
+        <button
+          onclick="loadCampaigns()"
+          class="px-4 py-2 rounded bg-gray-900 text-white text-sm font-medium hover:bg-gray-800"
+        >
+          Search
+        </button>
+      </div>
+
+      <div id="campaigns-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 2: MY PROFILE -->
+    <section id="tab-profile" class="hidden">
+      <div id="profile-not-creator" class="hidden bg-white border border-gray-200 rounded-lg p-6 text-center">
+        <p class="text-sm font-medium text-gray-900">Creator account needed</p>
+        <p class="text-xs text-gray-600 mt-1">
+          Log in as a creator (or click <strong>Demo Creator</strong>) to view and edit your profile.
+        </p>
+      </div>
+
+      <div id="profile-workspace" class="hidden grid grid-cols-1 md:grid-cols-5 gap-5">
+        <!-- Simple Profile Card -->
+        <div class="md:col-span-2 bg-white border border-gray-200 rounded-lg p-5 space-y-4 h-fit">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 id="card-name" class="text-base font-semibold text-gray-900">Creator Name</h2>
+              <p id="card-handle-platform" class="text-xs text-gray-600 mt-0.5">@handle · Platform</p>
+            </div>
+            <span id="card-verification-badge" class="text-[11px] px-2 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200">
+              Self-reported (MVP)
+            </span>
+          </div>
+
+          <div class="text-xs text-gray-700 space-y-1">
+            <div><span class="text-gray-500">Niche:</span> <span id="card-niche" class="font-medium"></span></div>
+            <div><span class="text-gray-500">Region:</span> <span id="card-region" class="font-medium"></span></div>
+          </div>
+
+          <p id="card-summary" class="text-sm text-gray-700 leading-relaxed"></p>
+
+          <div class="pt-3 border-t border-gray-200 space-y-2 text-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-gray-500 text-xs">Followers (self-reported)</span>
+              <span id="card-followers" class="font-semibold text-gray-900">0</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-gray-500 text-xs">Engagement rate</span>
+              <span id="card-engagement" class="font-semibold text-gray-900">0%</span>
+            </div>
+            <div class="flex items-start justify-between gap-3">
+              <span class="text-gray-500 text-xs">Rate range</span>
+              <span id="card-rates" class="font-semibold text-gray-900 text-right text-xs"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simple Profile Form -->
+        <div class="md:col-span-3 bg-white border border-gray-200 rounded-lg p-5">
+          <h3 class="text-base font-semibold text-gray-900 mb-1">Edit Profile</h3>
+          <p class="text-xs text-gray-500 mb-4">Enter rates in USD — Rupee (₹) equivalents are calculated automatically.</p>
+
+          <form id="profile-form" onsubmit="saveProfile(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-gray-700 mb-1">Display Name (shown on your profile &amp; top bar)</label>
+              <input id="prof-name" required placeholder="Your name" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Handle</label>
+              <input id="prof-handle" required placeholder="@yourhandle" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Platform</label>
+              <select id="prof-platform" required class="w-full rounded border border-gray-300 px-3 py-2 text-sm bg-white">
+                <option value="YouTube">YouTube</option>
+                <option value="Instagram">Instagram</option>
+                <option value="X">X</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Primary Niche</label>
+              <input id="prof-niche" required placeholder="e.g., Tech" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Sub-Niche</label>
+              <input id="prof-sub-niche" placeholder="e.g., Desk Setups" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Audience Region</label>
+              <input id="prof-region" required placeholder="US, India, UK, Global" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Followers</label>
+              <input id="prof-followers" type="number" min="0" required class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Engagement Rate (%)</label>
+              <input id="prof-engagement" type="number" min="0" max="100" step="0.1" required class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs text-gray-700 mb-1">Min Rate (USD)</label>
+                <input id="prof-rate-min" type="number" min="0" required oninput="updateRateHint()" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs text-gray-700 mb-1">Max Rate (USD)</label>
+                <input id="prof-rate-max" type="number" min="0" required oninput="updateRateHint()" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div class="sm:col-span-2 text-xs text-gray-500" id="prof-rate-inr-hint"></div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-gray-700 mb-1">Bio / Summary</label>
+              <textarea id="prof-summary" rows="3" placeholder="Short description of your content." class="w-full rounded border border-gray-300 px-3 py-2 text-sm"></textarea>
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+              <button type="submit" class="px-4 py-2 rounded bg-gray-900 text-white text-sm font-medium hover:bg-gray-800">
+                Save Profile
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MY APPLICATIONS -->
+    <section id="tab-applications" class="hidden space-y-3">
+      <div id="applications-not-creator" class="hidden bg-white border border-gray-200 rounded-lg p-6 text-center">
+        <p class="text-sm font-medium text-gray-900">Creator account needed</p>
+        <p class="text-xs text-gray-600 mt-1">Log in as a creator to see your submitted applications.</p>
+      </div>
+      <div id="applications-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 4: BRAND STUDIO -->
+    <section id="tab-brand" class="hidden space-y-5">
+      <div id="brand-not-allowed" class="hidden bg-white border border-gray-200 rounded-lg p-6 text-center">
+        <p class="text-sm font-medium text-gray-900">Brand account needed</p>
+        <p class="text-xs text-gray-600 mt-1 mb-3">
+          Log in as a brand to post campaigns and review creator applications.
+        </p>
+        <button
+          onclick="quickDemoLogin('hello@pulsegear.demo', 'brand123')"
+          class="px-4 py-2 rounded bg-gray-900 text-white text-xs font-medium hover:bg-gray-800"
+        >
+          Load Demo Brand
+        </button>
+      </div>
+
+      <div id="brand-workspace" class="hidden space-y-5">
+        <!-- Post Campaign Form -->
+        <div class="bg-white border border-gray-200 rounded-lg p-5">
+          <h2 class="text-base font-semibold text-gray-900">Post a Campaign</h2>
+          <p class="text-xs text-gray-500 mb-4">Enter budget in USD — the Rupee (₹) value updates below as you type.</p>
+
+          <form id="campaign-form" onsubmit="createCampaign(event)" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Brand Name</label>
+              <input id="camp-brand-name" required class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Campaign Title</label>
+              <input id="camp-title" required placeholder="e.g., Spring Mic Launch" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Niche</label>
+              <input id="camp-niche" required placeholder="e.g., Tech" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Target Region</label>
+              <input id="camp-region" required placeholder="US, India, Global" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Min Followers</label>
+              <input id="camp-min-f" type="number" min="0" required value="10000" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Max Followers</label>
+              <input id="camp-max-f" type="number" min="0" required value="100000" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Budget (USD)</label>
+              <input id="camp-budget" type="number" min="0" required value="1000" oninput="updateBudgetHint()" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+              <div id="camp-budget-inr-hint" class="text-[11px] text-gray-500 mt-1"></div>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Deadline</label>
+              <input id="camp-deadline" type="date" required class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-gray-700 mb-1">Deliverable</label>
+              <input id="camp-format" required placeholder="e.g., 1 YouTube integration" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="sm:col-span-2 md:col-span-3">
+              <label class="block text-xs text-gray-700 mb-1">Brief</label>
+              <textarea id="camp-brief" rows="2" required placeholder="Short description of what you need." class="w-full rounded border border-gray-300 px-3 py-2 text-sm"></textarea>
+            </div>
+            <div class="sm:col-span-2 md:col-span-3 flex justify-end">
+              <button type="submit" class="px-4 py-2 rounded bg-gray-900 text-white text-sm font-medium hover:bg-gray-800">
+                Publish Campaign
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Brand Campaigns + Applicants -->
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-5">
+          <div class="md:col-span-2 space-y-2">
+            <h3 class="text-sm font-semibold text-gray-900">Your Campaigns</h3>
+            <div id="brand-campaigns-list" class="space-y-2"></div>
+          </div>
+          <div class="md:col-span-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 id="applicants-heading" class="text-sm font-semibold text-gray-900">Applicants</h3>
+              <span class="text-[11px] text-gray-500">Self-reported (MVP)</span>
+            </div>
+            <div id="brand-applicants-list" class="bg-white border border-gray-200 rounded-lg p-4 text-sm text-gray-500">
+              Select a campaign on the left to review applicants.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Simple Auth Modal -->
+  <div id="auth-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-lg border border-gray-200 w-full max-w-sm p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="auth-modal-title" class="text-base font-semibold text-gray-900">Log In</h2>
+        <button onclick="closeAuthModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-[11px] text-gray-600 bg-gray-50 border border-gray-200 rounded px-2.5 py-1.5 mb-3">
+        MVP demo auth using salted password hashing and a signed demo bearer token.
+      </p>
+
+      <div class="flex gap-2 mb-3">
+        <button id="auth-switch-login" onclick="setAuthMode('login')" class="flex-1 py-1.5 rounded text-xs font-medium border"></button>
+        <button id="auth-switch-register" onclick="setAuthMode('register')" class="flex-1 py-1.5 rounded text-xs font-medium border"></button>
+      </div>
+
+      <form onsubmit="submitAuth(event)" class="space-y-3">
+        <div id="auth-name-wrap" class="hidden">
+          <label class="block text-xs text-gray-700 mb-1">Full Name / Brand Name</label>
+          <input id="auth-name" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-700 mb-1">Email</label>
+          <input id="auth-email" type="email" required class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-700 mb-1">Password</label>
+          <input id="auth-password" type="password" required minlength="4" class="w-full rounded border border-gray-300 px-3 py-2 text-sm" />
+        </div>
+        <div id="auth-role-wrap" class="hidden">
+          <label class="block text-xs text-gray-700 mb-1">Account Type</label>
+          <select id="auth-role" class="w-full rounded border border-gray-300 px-3 py-2 text-sm bg-white">
+            <option value="creator">Creator</option>
+            <option value="brand">Brand</option>
+          </select>
+        </div>
+        <button type="submit" id="auth-submit-btn" class="w-full py-2 rounded bg-gray-900 text-white text-sm font-medium hover:bg-gray-800">
+          Continue
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Simple Apply Modal -->
+  <div id="apply-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-lg border border-gray-200 w-full max-w-md p-5">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-base font-semibold text-gray-900">Apply to Campaign</h2>
+        <button onclick="closeApplyModal()" class="text-gray-400 hover:text-gray-700 text-xl leading-none">&times;</button>
+      </div>
+      <p id="apply-campaign-summary" class="text-xs text-gray-600 mb-3"></p>
+
+      <form onsubmit="submitApplication(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-gray-700 mb-1">Pitch Note</label>
+          <textarea
+            id="apply-pitch"
+            rows="4"
+            required
+            minlength="5"
+            placeholder="Share your idea and why your audience is a good fit."
+            class="w-full rounded border border-gray-300 px-3 py-2 text-sm"
+          ></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeApplyModal()" class="px-3 py-1.5 rounded border border-gray-300 text-xs text-gray-700 hover:bg-gray-50">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-1.5 rounded bg-gray-900 text-white text-xs font-medium hover:bg-gray-800">
+            Submit
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ---------- App state & currency settings ----------
+    const TOKEN_KEY = "creatorboard_demo_token";
+    const CURRENCY_KEY = "creatorboard_currency_mode";
+    const USD_TO_INR = 84; // Simple fixed approx. conversion rate for MVP display.
+
+    let authToken = localStorage.getItem(TOKEN_KEY) || "";
+    let currencyMode = localStorage.getItem(CURRENCY_KEY) || "BOTH";
+    let currentUser = null;
+    let currentProfile = null;
+    let activeTab = "campaigns";
+    let authMode = "login";
+    let selectedCampaignForApply = null;
+    let selectedBrandCampaignId = null;
+    let campaignsById = {};
+
+    // Safely escapes user text before inserting it into HTML templates so
+    // special characters or quotes cannot break the page layout.
+    function escapeHtml(text) {
+      if (text === null || text === undefined) return "";
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Formats a USD number into "$1,200" using standard US comma grouping.
+    // Keeps every dollar figure clean and readable across cards.
+    function formatUsd(amountUsd) {
+      return "$" + Math.round(Number(amountUsd) || 0).toLocaleString("en-US");
+    }
+
+    // Converts a USD number into Indian Rupees and formats it using Indian
+    // comma grouping (for example: ₹1,00,800) with our simple fixed rate.
+    function formatInr(amountUsd) {
+      const inrValue = Math.round((Number(amountUsd) || 0) * USD_TO_INR);
+      return "₹" + inrValue.toLocaleString("en-IN");
+    }
+
+    // Formats a single budget amount according to the selected currency mode:
+    // "BOTH" shows USD + INR, "USD" shows dollars only, "INR" shows rupees only.
+    function formatMoney(amountUsd) {
+      if (currencyMode === "USD") return formatUsd(amountUsd);
+      if (currencyMode === "INR") return formatInr(amountUsd);
+      return `${formatUsd(amountUsd)} · ${formatInr(amountUsd)}`;
+    }
+
+    // Formats a creator's min–max rate range in USD, INR, or both together so
+    // Indian and US users can immediately compare campaign budgets and rates.
+    function formatRateRange(minUsd, maxUsd) {
+      const usdText = `${formatUsd(minUsd)}–${formatUsd(maxUsd)}`;
+      const inrText = `${formatInr(minUsd)}–${formatInr(maxUsd)}`;
+      if (currencyMode === "USD") return usdText;
+      if (currencyMode === "INR") return inrText;
+      return `${usdText} (${inrText})`;
+    }
+
+    // Updates the saved currency preference and re-renders the active tab so
+    // every budget and rate updates immediately without reloading the page.
+    function changeCurrency(newMode) {
+      currencyMode = newMode;
+      localStorage.setItem(CURRENCY_KEY, newMode);
+      updateRateHint();
+      updateBudgetHint();
+      switchTab(activeTab);
+    }
+
+    // Shows a live Rupee (₹) preview below the creator profile Min/Max Rate inputs
+    // while typing amounts in USD.
+    function updateRateHint() {
+      const hint = document.getElementById("prof-rate-inr-hint");
+      if (!hint) return;
+      const minVal = Number(document.getElementById("prof-rate-min").value || 0);
+      const maxVal = Number(document.getElementById("prof-rate-max").value || 0);
+      if (minVal > 0 || maxVal > 0) {
+        hint.textContent = `Approx. in Rupees: ${formatInr(minVal)} – ${formatInr(maxVal)}`;
+      } else {
+        hint.textContent = "";
+      }
+    }
+
+    // Shows a live Rupee (₹) preview under the Brand Studio campaign budget input
+    // so brands know the approximate INR value as they type USD.
+    function updateBudgetHint() {
+      const hint = document.getElementById("camp-budget-inr-hint");
+      if (!hint) return;
+      const budgetVal = Number(document.getElementById("camp-budget").value || 0);
+      hint.textContent = budgetVal > 0 ? `Approx. ${formatInr(budgetVal)}` : "";
+    }
+
+    // Formats large follower counts cleanly (for example: 48000 -> "48K").
+    // Keeps campaign and profile summaries compact and easy to scan.
+    function formatCompactNumber(num) {
+      const value = Number(num) || 0;
+      if (value >= 1000000) return (value / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+      if (value >= 1000) return (value / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+      return String(value);
+    }
+
+    // Shows a simple status or error message right below the top bar.
+    // Automatically hides after 4 seconds so the page stays uncluttered.
+    function showToast(message, type = "info") {
+      const box = document.getElementById("toast-box");
+      const inner = document.getElementById("toast-inner");
+      document.getElementById("toast-message").textContent = message;
+
+      inner.className = "rounded px-3.5 py-2 text-sm flex items-center justify-between border ";
+      if (type === "error") {
+        inner.className += "bg-red-50 text-red-800 border-red-200";
+      } else if (type === "success") {
+        inner.className += "bg-green-50 text-green-800 border-green-200";
+      } else {
+        inner.className += "bg-gray-100 text-gray-800 border-gray-300";
+      }
+
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(hideToast, 4000);
+    }
+
+    // Hides the alert banner immediately.
+    function hideToast() {
+      document.getElementById("toast-box").classList.add("hidden");
+    }
+
+    // Simple fetch() wrapper that attaches the demo bearer token header and
+    // raises clear error messages from FastAPI JSON responses.
+    async function apiFetch(url, options = {}) {
+      const headers = Object.assign(
+        { "Content-Type": "application/json" },
+        options.headers || {}
+      );
+      if (authToken) {
+        headers["Authorization"] = "Bearer " + authToken;
+      }
+
+      const response = await fetch(url, Object.assign({}, options, { headers }));
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (_err) {
+        data = {};
+      }
+
+      if (!response.ok) {
+        throw new Error(data.detail || `Request failed (${response.status})`);
+      }
+      return data;
+    }
+
+    // Returns subtle Tailwind color classes for a fit label badge so creators
+    // and brands can spot Strong / Partial / Low fit quickly.
+    function fitBadgeClasses(label) {
+      if (label === "Strong Fit") return "bg-green-50 text-green-800 border-green-200";
+      if (label === "Partial Fit") return "bg-yellow-50 text-yellow-800 border-yellow-200";
+      return "bg-gray-100 text-gray-600 border-gray-200";
+    }
+
+    // Returns simple border/text color classes for an application status pill.
+    function statusBadgeClasses(status) {
+      if (status === "accepted") return "bg-green-50 text-green-800 border-green-200";
+      if (status === "shortlisted") return "bg-blue-50 text-blue-800 border-blue-200";
+      if (status === "rejected") return "bg-red-50 text-red-800 border-red-200";
+      return "bg-gray-100 text-gray-700 border-gray-200";
+    }
+
+    // Updates the top bar to show either Login/Register or the signed-in user's
+    // name and role badge.
+    function renderAuthHeader() {
+      const loggedOut = document.getElementById("auth-logged-out");
+      const loggedIn = document.getElementById("auth-logged-in");
+
+      if (currentUser) {
+        loggedOut.classList.add("hidden");
+        loggedIn.classList.remove("hidden");
+        document.getElementById("user-name-label").textContent = currentUser.name;
+        const badge = document.getElementById("user-role-badge");
+        badge.textContent = currentUser.role;
+        badge.className = "text-[11px] uppercase px-2 py-0.5 rounded border bg-gray-100 text-gray-700 border-gray-200";
+      } else {
+        loggedOut.classList.remove("hidden");
+        loggedIn.classList.add("hidden");
+      }
+    }
+
+    // Switches between the four main tabs and refreshes that tab's data from the API.
+    function switchTab(tabName) {
+      activeTab = tabName;
+      ["campaigns", "profile", "applications", "brand"].forEach((name) => {
+        document.getElementById("tab-" + name).classList.toggle("hidden", name !== tabName);
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = "tab-btn py-2.5 text-sm font-medium border-b-2 border-gray-900 text-gray-900 whitespace-nowrap";
+        } else {
+          btn.className = "tab-btn py-2.5 text-sm font-normal border-b-2 border-transparent text-gray-500 hover:text-gray-800 whitespace-nowrap";
+        }
+      });
+
+      if (tabName === "campaigns") loadCampaigns();
+      if (tabName === "profile") loadProfileTab();
+      if (tabName === "applications") loadApplicationsTab();
+      if (tabName === "brand") loadBrandStudioTab();
+    }
+
+    // ---------- Auth handlers ----------
+
+    // Opens the login/register modal in the requested mode.
+    function openAuthModal(mode) {
+      setAuthMode(mode);
+      const modal = document.getElementById("auth-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    // Closes the login/register modal.
+    function closeAuthModal() {
+      const modal = document.getElementById("auth-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // Toggles the modal between Login and Register form fields.
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isRegister = mode === "register";
+      document.getElementById("auth-modal-title").textContent = isRegister ? "Register" : "Log In";
+      document.getElementById("auth-name-wrap").classList.toggle("hidden", !isRegister);
+      document.getElementById("auth-role-wrap").classList.toggle("hidden", !isRegister);
+      document.getElementById("auth-name").required = isRegister;
+      document.getElementById("auth-submit-btn").textContent = isRegister ? "Create Account" : "Log In";
+
+      const loginBtn = document.getElementById("auth-switch-login");
+      const regBtn = document.getElementById("auth-switch-register");
+      loginBtn.textContent = "Log In";
+      regBtn.textContent = "Register";
+      loginBtn.className = "flex-1 py-1.5 rounded text-xs font-medium border " + (!isRegister ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200");
+      regBtn.className = "flex-1 py-1.5 rounded text-xs font-medium border " + (isRegister ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200");
+    }
+
+    // Submits login or registration to FastAPI, saves the demo bearer token, and
+    // opens the relevant starting tab.
+    async function submitAuth(event) {
+      event.preventDefault();
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+
+      try {
+        const data = authMode === "register"
+          ? await apiFetch("/auth/register", {
+              method: "POST",
+              body: JSON.stringify({
+                name: document.getElementById("auth-name").value.trim(),
+                email,
+                password,
+                role: document.getElementById("auth-role").value,
+              }),
+            })
+          : await apiFetch("/auth/login", {
+              method: "POST",
+              body: JSON.stringify({ email, password }),
+            });
+
+        authToken = data.token;
+        selectedBrandCampaignId = null;
+        localStorage.setItem(TOKEN_KEY, authToken);
+        await restoreSession();
+        closeAuthModal();
+        showToast(`Signed in as ${currentUser.name}.`, "success");
+        switchTab(currentUser.role === "brand" ? "brand" : "campaigns");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // Logs into a seeded Demo Creator or Demo Brand account in one click so
+    // you can test both sides of the app immediately.
+    async function quickDemoLogin(email, password) {
+      try {
+        const data = await apiFetch("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        });
+        authToken = data.token;
+        selectedBrandCampaignId = null;
+        localStorage.setItem(TOKEN_KEY, authToken);
+        await restoreSession();
+        showToast(`Loaded demo ${currentUser.role}: ${currentUser.name}`, "success");
+        switchTab(currentUser.role === "brand" ? "brand" : "campaigns");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // Signs out by clearing the local demo token and resetting user state.
+    function logout() {
+      authToken = "";
+      currentUser = null;
+      currentProfile = null;
+      selectedBrandCampaignId = null;
+      localStorage.removeItem(TOKEN_KEY);
+      renderAuthHeader();
+      showToast("Logged out.", "info");
+      switchTab("campaigns");
+    }
+
+    // Loads the currently signed-in user and creator profile from GET /auth/me.
+    async function restoreSession() {
+      if (!authToken) {
+        currentUser = null;
+        currentProfile = null;
+        renderAuthHeader();
+        return;
+      }
+      try {
+        const data = await apiFetch("/auth/me");
+        currentUser = data.user;
+        currentProfile = data.profile || null;
+      } catch (_err) {
+        authToken = "";
+        currentUser = null;
+        currentProfile = null;
+        localStorage.removeItem(TOKEN_KEY);
+      }
+      renderAuthHeader();
+    }
+
+    // ---------- TAB 1: Upcoming Campaigns ----------
+
+    // Fetches upcoming campaigns with optional niche/search filters and renders
+    // clean, simple rows showing amounts in USD and/or INR plus fit score.
+    async function loadCampaigns() {
+      const container = document.getElementById("campaigns-list");
+      const search = document.getElementById("filter-search").value.trim();
+      const niche = document.getElementById("filter-niche").value;
+
+      const params = new URLSearchParams();
+      if (niche && niche !== "all") params.set("niche", niche);
+      if (search) params.set("search", search);
+      const queryString = params.toString() ? "?" + params.toString() : "";
+
+      try {
+        const data = await apiFetch("/campaigns" + queryString);
+        const campaigns = data.campaigns || [];
+        campaigns.forEach((c) => { campaignsById[c.id] = c; });
+
+        if (campaigns.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white border border-gray-200 rounded-lg p-6 text-center text-sm text-gray-500">
+              No campaigns matched your filter.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = campaigns.map((c) => {
+          let fitHtml = "";
+          if (c.fit) {
+            const reasonsText = (c.fit.reasons || []).map(escapeHtml).join(" · ");
+            fitHtml = `
+              <div class="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-600 flex flex-wrap items-center gap-2">
+                <span class="font-medium px-2 py-0.5 rounded border ${fitBadgeClasses(c.fit.label)}">
+                  ${escapeHtml(c.fit.label)} (${c.fit.score}/100)
+                </span>
+                <span>${reasonsText}</span>
+              </div>
+            `;
+          }
+
+          let actionBtn = "";
+          if (currentUser && currentUser.role === "creator") {
+            actionBtn = c.already_applied
+              ? `<span class="text-xs font-medium px-3 py-1.5 rounded bg-green-50 text-green-800 border border-green-200">Applied</span>`
+              : `<button onclick="openApplyModal(${c.id})" class="text-xs font-medium px-4 py-1.5 rounded bg-gray-900 text-white hover:bg-gray-800">Apply</button>`;
+          } else if (currentUser && currentUser.role === "brand") {
+            actionBtn = `<span class="text-xs text-gray-500">${c.applicant_count} applicant(s)</span>`;
+          } else {
+            actionBtn = `<button onclick="openAuthModal('login')" class="text-xs font-medium px-3 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-100">Sign in to Apply</button>`;
+          }
+
+          return `
+            <article class="bg-white border border-gray-200 rounded-lg p-5">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                <div>
+                  <p class="text-xs text-gray-500">${escapeHtml(c.brand_name)} · ${escapeHtml(c.niche)} · ${escapeHtml(c.target_region)}</p>
+                  <h3 class="text-base font-semibold text-gray-900 mt-0.5">${escapeHtml(c.title)}</h3>
+                </div>
+                <div class="sm:text-right">
+                  <div class="text-sm font-semibold text-gray-900">${formatMoney(c.budget)}</div>
+                  <div class="text-[11px] text-gray-500">Due ${escapeHtml(c.deadline)}</div>
+                </div>
+              </div>
+
+              <p class="mt-2 text-sm text-gray-700 leading-relaxed">${escapeHtml(c.brief)}</p>
+
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600">
+                <span>${formatCompactNumber(c.min_followers)}–${formatCompactNumber(c.max_followers)} followers · ${escapeHtml(c.deliverable_format)}</span>
+                ${actionBtn}
+              </div>
+
+              ${fitHtml}
+            </article>
+          `;
+        }).join("");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // Opens the Apply modal for the chosen campaign ID using our lookup map so
+    // campaign titles containing quotes or apostrophes never break clicks.
+    function openApplyModal(campaignId) {
+      const campaign = campaignsById[campaignId];
+      selectedCampaignForApply = campaignId;
+      document.getElementById("apply-campaign-summary").textContent = campaign
+        ? `${campaign.title} — ${campaign.brand_name} (${formatMoney(campaign.budget)})`
+        : `Campaign #${campaignId}`;
+      document.getElementById("apply-pitch").value = "";
+      const modal = document.getElementById("apply-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    // Closes the Apply modal.
+    function closeApplyModal() {
+      selectedCampaignForApply = null;
+      const modal = document.getElementById("apply-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // Sends the creator's pitch note to POST /campaigns/{id}/apply and updates
+    // the campaign list so the button changes to "Applied".
+    async function submitApplication(event) {
+      event.preventDefault();
+      if (!selectedCampaignForApply) return;
+
+      try {
+        await apiFetch(`/campaigns/${selectedCampaignForApply}/apply`, {
+          method: "POST",
+          body: JSON.stringify({
+            pitch_note: document.getElementById("apply-pitch").value.trim(),
+          }),
+        });
+        closeApplyModal();
+        showToast("Application submitted.", "success");
+        loadCampaigns();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // ---------- TAB 2: My Profile ----------
+
+    // Fetches the logged-in creator's profile and updates both the card and form.
+    async function loadProfileTab() {
+      const blocked = document.getElementById("profile-not-creator");
+      const workspace = document.getElementById("profile-workspace");
+
+      if (!currentUser || currentUser.role !== "creator") {
+        blocked.classList.remove("hidden");
+        workspace.classList.add("hidden");
+        return;
+      }
+
+      blocked.classList.add("hidden");
+      workspace.classList.remove("hidden");
+
+      try {
+        const data = await apiFetch("/profile");
+        currentProfile = data.profile || null;
+        renderProfileCardAndForm(currentProfile);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // Populates the simple creator summary card and form inputs with USD + INR rates.
+    function renderProfileCardAndForm(profile) {
+      document.getElementById("card-name").textContent = currentUser.name;
+      const p = profile || {
+        handle: "@yourhandle",
+        platform: "YouTube",
+        niche: "Not set",
+        sub_niche: "",
+        audience_region: "Not set",
+        followers: 0,
+        engagement_rate: 0,
+        rate_min: 0,
+        rate_max: 0,
+        summary: "Save your profile on the right to calculate fit scores.",
+        verification_status: "self_reported",
+      };
+
+      document.getElementById("card-handle-platform").textContent = `${p.handle} · ${p.platform}`;
+      document.getElementById("card-niche").textContent = p.sub_niche ? `${p.niche} (${p.sub_niche})` : p.niche;
+      document.getElementById("card-region").textContent = p.audience_region;
+      document.getElementById("card-summary").textContent = p.summary || "No summary yet.";
+      document.getElementById("card-followers").textContent = formatCompactNumber(p.followers);
+      document.getElementById("card-engagement").textContent = `${Number(p.engagement_rate).toFixed(1)}%`;
+      document.getElementById("card-rates").textContent = formatRateRange(p.rate_min, p.rate_max);
+
+      const badge = document.getElementById("card-verification-badge");
+      badge.textContent = p.verification_status === "sample_verified"
+        ? "Sample verified (MVP)"
+        : "Self-reported (MVP)";
+
+      document.getElementById("prof-name").value = currentUser.name || "";
+      if (profile) {
+        document.getElementById("prof-handle").value = profile.handle;
+        document.getElementById("prof-platform").value = profile.platform;
+        document.getElementById("prof-niche").value = profile.niche;
+        document.getElementById("prof-sub-niche").value = profile.sub_niche || "";
+        document.getElementById("prof-region").value = profile.audience_region;
+        document.getElementById("prof-followers").value = profile.followers;
+        document.getElementById("prof-engagement").value = profile.engagement_rate;
+        document.getElementById("prof-rate-min").value = profile.rate_min;
+        document.getElementById("prof-rate-max").value = profile.rate_max;
+        document.getElementById("prof-summary").value = profile.summary || "";
+      }
+      updateRateHint();
+    }
+
+    // Saves edits made in the profile form (including display name) using PUT /profile.
+    async function saveProfile(event) {
+      event.preventDefault();
+      const payload = {
+        name: document.getElementById("prof-name").value.trim(),
+        handle: document.getElementById("prof-handle").value.trim(),
+        platform: document.getElementById("prof-platform").value,
+        niche: document.getElementById("prof-niche").value.trim(),
+        sub_niche: document.getElementById("prof-sub-niche").value.trim(),
+        audience_region: document.getElementById("prof-region").value.trim(),
+        followers: Number(document.getElementById("prof-followers").value),
+        engagement_rate: Number(document.getElementById("prof-engagement").value),
+        rate_min: Number(document.getElementById("prof-rate-min").value),
+        rate_max: Number(document.getElementById("prof-rate-max").value),
+        summary: document.getElementById("prof-summary").value.trim(),
+      };
+
+      try {
+        const data = await apiFetch("/profile", {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        currentProfile = data.profile;
+        if (data.user) {
+          currentUser = data.user;
+          renderAuthHeader();
+        }
+        renderProfileCardAndForm(currentProfile);
+        showToast("Profile saved.", "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // ---------- TAB 3: My Applications ----------
+
+    // Loads the creator's past applications and displays status pills plus
+    // campaign budgets in USD and/or INR.
+    async function loadApplicationsTab() {
+      const blocked = document.getElementById("applications-not-creator");
+      const list = document.getElementById("applications-list");
+
+      if (!currentUser || currentUser.role !== "creator") {
+        blocked.classList.remove("hidden");
+        list.innerHTML = "";
+        return;
+      }
+      blocked.classList.add("hidden");
+
+      try {
+        const data = await apiFetch("/applications/mine");
+        const apps = data.applications || [];
+        if (apps.length === 0) {
+          list.innerHTML = `
+            <div class="bg-white border border-gray-200 rounded-lg p-6 text-center text-sm text-gray-500">
+              No applications yet. Apply from the <strong>Upcoming Campaigns</strong> tab.
+            </div>
+          `;
+          return;
+        }
+
+        list.innerHTML = apps.map((a) => `
+          <div class="bg-white border border-gray-200 rounded-lg p-5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p class="text-xs text-gray-500">${escapeHtml(a.brand_name)} · ${escapeHtml(a.niche)} · Due ${escapeHtml(a.deadline)}</p>
+                <h3 class="text-base font-semibold text-gray-900 mt-0.5">${escapeHtml(a.campaign_title)}</h3>
+                <p class="text-xs text-gray-700 mt-1">${formatMoney(a.budget)}</p>
+              </div>
+              <span class="text-xs font-medium uppercase px-2.5 py-0.5 rounded border ${statusBadgeClasses(a.status)}">
+                ${escapeHtml(a.status)}
+              </span>
+            </div>
+            <p class="mt-3 pt-3 border-t border-gray-100 text-sm text-gray-700">${escapeHtml(a.pitch_note)}</p>
+          </div>
+        `).join("");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // ---------- TAB 4: Brand Studio ----------
+
+    // Initializes Brand Studio, displays the brand's own campaigns, and opens
+    // the first campaign's applicant list automatically.
+    async function loadBrandStudioTab() {
+      const blocked = document.getElementById("brand-not-allowed");
+      const workspace = document.getElementById("brand-workspace");
+
+      if (!currentUser || currentUser.role !== "brand") {
+        blocked.classList.remove("hidden");
+        workspace.classList.add("hidden");
+        return;
+      }
+
+      blocked.classList.add("hidden");
+      workspace.classList.remove("hidden");
+
+      const brandInput = document.getElementById("camp-brand-name");
+      if (!brandInput.value) brandInput.value = currentUser.name;
+      const deadlineInput = document.getElementById("camp-deadline");
+      if (!deadlineInput.value) deadlineInput.value = "2027-04-15";
+      updateBudgetHint();
+
+      try {
+        const data = await apiFetch("/campaigns");
+        (data.campaigns || []).forEach((c) => { campaignsById[c.id] = c; });
+        const mine = (data.campaigns || []).filter(
+          (c) => c.brand_user_id === currentUser.id
+        );
+        const listEl = document.getElementById("brand-campaigns-list");
+
+        if (mine.length === 0) {
+          listEl.innerHTML = `<div class="bg-white border border-gray-200 rounded-lg p-4 text-sm text-gray-500">No campaigns yet.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = mine.map((c) => {
+          const isSelected = c.id === selectedBrandCampaignId;
+          return `
+            <button
+              onclick="loadBrandApplicants(${c.id})"
+              class="w-full text-left bg-white border rounded-lg p-3.5 ${
+                isSelected ? "border-gray-900 bg-gray-50" : "border-gray-200 hover:border-gray-400"
+              }"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-sm font-medium text-gray-900">${escapeHtml(c.title)}</span>
+                <span class="text-[11px] text-gray-600 shrink-0">${c.applicant_count} app(s)</span>
+              </div>
+              <div class="text-xs text-gray-500 mt-1">${formatMoney(c.budget)} · Due ${escapeHtml(c.deadline)}</div>
+            </button>
+          `;
+        }).join("");
+
+        if (!selectedBrandCampaignId && mine.length > 0) {
+          loadBrandApplicants(mine[0].id);
+        } else if (selectedBrandCampaignId) {
+          loadBrandApplicants(selectedBrandCampaignId);
+        }
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // Submits a new campaign from Brand Studio to POST /campaigns.
+    async function createCampaign(event) {
+      event.preventDefault();
+      const payload = {
+        brand_name: document.getElementById("camp-brand-name").value.trim(),
+        title: document.getElementById("camp-title").value.trim(),
+        niche: document.getElementById("camp-niche").value.trim(),
+        target_region: document.getElementById("camp-region").value.trim(),
+        min_followers: Number(document.getElementById("camp-min-f").value),
+        max_followers: Number(document.getElementById("camp-max-f").value),
+        budget: Number(document.getElementById("camp-budget").value),
+        deadline: document.getElementById("camp-deadline").value,
+        deliverable_format: document.getElementById("camp-format").value.trim(),
+        brief: document.getElementById("camp-brief").value.trim(),
+      };
+
+      try {
+        const data = await apiFetch("/campaigns", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        document.getElementById("campaign-form").reset();
+        document.getElementById("camp-brand-name").value = currentUser.name;
+        document.getElementById("camp-deadline").value = "2027-04-15";
+        updateBudgetHint();
+        selectedBrandCampaignId = data.campaign.id;
+        showToast("Campaign published.", "success");
+        loadBrandStudioTab();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // Loads and displays applicants for a selected brand-owned campaign, showing
+    // creator rates in USD/INR, fit score, pitch note, and status dropdown.
+    async function loadBrandApplicants(campaignId) {
+      selectedBrandCampaignId = campaignId;
+      const campaign = campaignsById[campaignId];
+      document.getElementById("applicants-heading").textContent = campaign
+        ? `Applicants — ${campaign.title}`
+        : `Applicants`;
+      const container = document.getElementById("brand-applicants-list");
+
+      try {
+        const data = await apiFetch(`/campaigns/${campaignId}/applications`);
+        const apps = data.applications || [];
+
+        if (apps.length === 0) {
+          container.innerHTML = `<p class="text-sm text-gray-500">No applicants yet.</p>`;
+          return;
+        }
+
+        container.innerHTML = `<div class="space-y-3">` + apps.map((a) => {
+          const p = a.creator_profile;
+          const statusOptions = ["applied", "shortlisted", "accepted", "rejected"]
+            .map((s) => `<option value="${s}" ${a.status === s ? "selected" : ""}>${s}</option>`)
+            .join("");
+
+          const statsLine = p
+            ? `${escapeHtml(p.handle)} · ${escapeHtml(p.platform)} · ${formatCompactNumber(p.followers)} · ${p.engagement_rate}% ER · ${formatRateRange(p.rate_min, p.rate_max)}`
+            : "No creator profile yet";
+
+          const verificationText = p && p.verification_status === "sample_verified"
+            ? "Sample verified (MVP)"
+            : "Self-reported (MVP)";
+
+          return `
+            <div class="border border-gray-200 rounded p-3.5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-semibold text-gray-900">${escapeHtml(a.creator_name)}</span>
+                    <span class="text-[11px] text-gray-500">${verificationText}</span>
+                    ${a.fit ? `<span class="text-[11px] px-2 py-0.5 rounded border ${fitBadgeClasses(a.fit.label)}">${escapeHtml(a.fit.label)} (${a.fit.score})</span>` : ""}
+                  </div>
+                  <p class="text-xs text-gray-600 mt-1">${statsLine}</p>
+                </div>
+
+                <select
+                  onchange="updateApplicantStatus(${a.id}, this.value)"
+                  class="rounded border border-gray-300 bg-white px-2 py-1 text-xs capitalize"
+                >
+                  ${statusOptions}
+                </select>
+              </div>
+              <p class="mt-2 pt-2 border-t border-gray-100 text-sm text-gray-700">${escapeHtml(a.pitch_note)}</p>
+            </div>
+          `;
+        }).join("") + `</div>`;
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // Updates an applicant's status via PATCH /applications/{id}/status.
+    async function updateApplicantStatus(applicationId, newStatus) {
+      try {
+        await apiFetch(`/applications/${applicationId}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: newStatus }),
+        });
+        showToast(`Status updated to ${newStatus}.`, "success");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // Restores the saved currency choice and user session on initial page load.
+    async function initApp() {
+      document.getElementById("currency-select").value = currencyMode;
+      await restoreSession();
+      switchTab("campaigns");
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
